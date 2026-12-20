@@ -1,6 +1,6 @@
 module NonLocalMeans
 
-import StructuredArrays: FastUniformArray
+import StructuredArrays: FastUniformArray, value as uniform_value
 import KernelAbstractions
 using KernelAbstractions: @index, @kernel, @Const
 using OffsetArrays: OffsetArray
@@ -122,7 +122,9 @@ function nonlocalmeans!(
         perm = _channel_permutation(channel_dim, Val(N))
         permuted_size = map(d -> size(value, d), perm)
         permuted_output = similar(output, permuted_size)
-        permuted_precision = permutedims(precision, perm)
+        # permutedims would turn the default uniform precision into a CPU Array
+        permuted_precision = precision isa FastUniformArray ?
+            FastUniformArray{T, N}(uniform_value(precision), permuted_size) : permutedims(precision, perm)
         permuted_op = output_precision === nothing ? nothing : similar(output_precision, permuted_size)
         _nonlocalmeans!(
             permuted_output, permutedims(value, perm), permuted_precision, permuted_op;
