@@ -34,6 +34,7 @@ function _nonlocalmeans!(
     axes(output) == axes(value) ||
         throw(DimensionMismatch("output and value must have the same axes"))
     Base.require_one_based_indexing(output, value, precision)
+    h > 0 || throw(ArgumentError("h must be positive"))
 
     backend = KernelAbstractions.get_backend(value)
 
@@ -96,8 +97,8 @@ end
     denom = ntuple(_ -> zero(T), Val(C))
     squares = ntuple(_ -> zero(T), Val(C))
 
-    patch_CartesianIndices = (PT === CartesianIndices && ST === CartesianIndices)
-    search_CartesianIndices = (NT === CartesianIndices && ST === CartesianIndices)
+    patch_CartesianIndices = (PT <: CartesianIndices && ST <: CartesianIndices)
+    search_CartesianIndices = (NT <: CartesianIndices && ST <: CartesianIndices)
     search_ranges = search_CartesianIndices ? (neighborhood .+ index) ∩ selected_area : neighborhood .+ index
 
     @inbounds for candidate in search_ranges

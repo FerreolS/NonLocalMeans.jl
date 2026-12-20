@@ -70,6 +70,7 @@ end
     @test_throws DimensionMismatch nonlocalmeans(zeros(3, 3), ones(2, 3))
     @test_throws ArgumentError nonlocalmeans(zeros(3, 3), ones(3, 3); patch = -1)
     @test_throws ArgumentError nonlocalmeans(zeros(3, 3), ones(3, 3); neighborhood = -1)
+    @test_throws ArgumentError nonlocalmeans(zeros(3, 3); h = 0)
     @test_throws DimensionMismatch nonlocalmeans!(zeros(2, 3), zeros(3, 3), ones(3, 3))
 end
 
