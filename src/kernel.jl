@@ -21,19 +21,11 @@ _to_CartesianIndices(r, ::Val, name) =
 function _nonlocalmeans!(
         output::AbstractArray{<:Any, M},
         value::AbstractArray{T, M},
-        precision::AbstractArray{T, M} = FastUniformArray{T, M}(one(T), size(value)),
-        output_precision = nothing;
-        patch = 2,
-        kernel = nothing,
-        neighborhood = 7,
-        h::Real = 1,
-        selected_area = nothing,
+        precision::AbstractArray{T, M},
+        output_precision;
+        patch, kernel, neighborhood, h::Real, selected_area,
     ) where {T, M}
-    axes(value) == axes(precision) ||
-        throw(DimensionMismatch("value and precision must have the same axes"))
-    axes(output) == axes(value) ||
-        throw(DimensionMismatch("output and value must have the same axes"))
-    Base.require_one_based_indexing(output, value, precision)
+    # sizes and indexing are checked by the caller, `nonlocalmeans!`
     h > 0 || throw(ArgumentError("h must be positive"))
 
     backend = KernelAbstractions.get_backend(value)
@@ -54,9 +46,6 @@ function _nonlocalmeans!(
     end
 
     if !isnothing(output_precision)
-        axes(output_precision) == axes(value) ||
-            throw(DimensionMismatch("output_precision and value must have the same axes"))
-        Base.require_one_based_indexing(output_precision)
         Base.mightalias(output_precision, output) &&
             throw(ArgumentError("output_precision must not alias output"))
         (Base.mightalias(output_precision, value) || Base.mightalias(output_precision, precision)) &&

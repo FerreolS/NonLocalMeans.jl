@@ -5,24 +5,10 @@ import KernelAbstractions
 using KernelAbstractions: @index, @kernel, @Const
 using OffsetArrays: OffsetArray
 using Adapt: adapt
-using LinearAlgebra: norm
 
 
 export nonlocalmeans, nonlocalmeans!
-if VERSION >= v"1.11"
-    Core.eval(
-        @__MODULE__, Expr(
-            :public,
-            :skip_central_pixel_kernel,
-            :gaussian_kernel
-        )
-    )
-else
-    @eval begin
-        export skip_central_pixel_kernel,
-            gaussian_kernel
-    end
-end
+VERSION >= v"1.11" && eval(Expr(:public, :skip_central_pixel_kernel, :gaussian_kernel))
 
 include("kernel.jl")
 """
@@ -118,38 +104,26 @@ function nonlocalmeans!(
             throw(DimensionMismatch("output_precision and value must have the same axes"))
         Base.require_one_based_indexing(output_precision)
     end
-    if channel_dim !== nothing
+    # the kernel wants channels first: a leading size-one dimension, or `channel_dim` moved there
+    if channel_dim === nothing
+        lift = a -> reshape(a, 1, size(a)...)
+        c_output, c_value, c_precision = lift(output), lift(value), lift(precision)
+        c_op = output_precision === nothing ? nothing : lift(output_precision)
+    else
         perm = _channel_permutation(channel_dim, Val(N))
         permuted_size = map(d -> size(value, d), perm)
-        permuted_output = similar(output, permuted_size)
+        c_output, c_value = similar(output, permuted_size), permutedims(value, perm)
         # permutedims would turn the default uniform precision into a CPU Array
-        permuted_precision = precision isa FastUniformArray ?
+        c_precision = precision isa FastUniformArray ?
             FastUniformArray{T, N}(uniform_value(precision), permuted_size) : permutedims(precision, perm)
-        permuted_op = output_precision === nothing ? nothing : similar(output_precision, permuted_size)
-        _nonlocalmeans!(
-            permuted_output, permutedims(value, perm), permuted_precision, permuted_op;
-            patch, kernel, neighborhood, h, selected_area,
-        )
-        copyto!(output, permutedims(permuted_output, invperm(perm)))
-        permuted_op === nothing || copyto!(output_precision, permutedims(permuted_op, invperm(perm)))
-        if isnothing(output_precision)
-            return output
-        else
-            return (output, output_precision)
-        end
+        c_op = output_precision === nothing ? nothing : similar(output_precision, permuted_size)
     end
-    # a single channel: add a leading dimension of size one
-    lift(a) = reshape(a, 1, size(a)...)
-    _nonlocalmeans!(
-        lift(output), lift(value), lift(precision),
-        output_precision === nothing ? nothing : lift(output_precision);
-        patch, kernel, neighborhood, h, selected_area,
-    )
-    if isnothing(output_precision)
-        return output
-    else
-        return (output, output_precision)
+    _nonlocalmeans!(c_output, c_value, c_precision, c_op; patch, kernel, neighborhood, h, selected_area)
+    if channel_dim !== nothing
+        copyto!(output, permutedims(c_output, invperm(perm)))
+        c_op === nothing || copyto!(output_precision, permutedims(c_op, invperm(perm)))
     end
+    return isnothing(output_precision) ? output : (output, output_precision)
 end
 
 
@@ -171,7 +145,7 @@ Evaluate a Gaussian spatial weight for a patch offset:
 
 Pass this function as `kernel` to weight patches spatial distance.
 """
-gaussian_kernel(r::NTuple; fwhm = 1.0) = exp(-4 * log(2) * norm(r)^2 / fwhm^2)
+gaussian_kernel(r::NTuple; fwhm = 1.0) = exp(-4 * log(2) * sum(abs2, r) / fwhm^2)
 
 
 include("legacy.jl")

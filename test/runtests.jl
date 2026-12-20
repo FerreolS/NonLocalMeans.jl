@@ -4,6 +4,13 @@ using WeightedData
 using OffsetArrays
 import WeightedData: get_value, get_precision
 using Test
+using Aqua, ExplicitImports
+
+@testset "code quality" begin
+    Aqua.test_all(NonLocalMeans)
+    # `Base.mightalias` is not public, but no public function detects aliasing
+    test_explicit_imports(NonLocalMeans; all_qualified_accesses_are_public = (; ignore = (:mightalias,)))
+end
 
 
 @testset "nonlocalmeans" begin
