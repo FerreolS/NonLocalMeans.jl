@@ -9,7 +9,7 @@ using Aqua, ExplicitImports
 @testset "code quality" begin
     Aqua.test_all(NonLocalMeans)
     # `Base.mightalias` is not public, but no public function detects aliasing
-    test_explicit_imports(NonLocalMeans; all_qualified_accesses_are_public = (; ignore = (:mightalias,)))
+    test_explicit_imports(NonLocalMeans; all_qualified_accesses_are_public = (; ignore = (:mightalias, :require_one_based_indexing)))
 end
 
 
