@@ -14,6 +14,8 @@ nonlocalmeans!(output, img)
 
 `nonlocalmeans!` writes into `output`; if `output` aliases an input, that input is copied before the kernel is launched.
 
+On CPU, the computation runs on Julia's threads, and Julia starts with a single thread by default. Start Julia with `julia -t auto` (or set `JULIA_NUM_THREADS`) to use all cores; on an 18-thread machine this makes denoising about 15× faster. For GPUs, pass a GPU array (e.g. `MtlArray`, `CuArray`) and the kernel runs on that device.
+
 ## Keywords
 
 - `h = 1` controls the weight decay in patch weight computation:

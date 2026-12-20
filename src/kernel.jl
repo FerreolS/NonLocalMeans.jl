@@ -48,7 +48,7 @@ function _nonlocalmeans!(
     elseif kernel !== nothing
         throw(ArgumentError("kernel must be a callable of an offset tuple or an OffsetArray of matching size to patch"))
     end
-    neighborhood = _to_CartesianIndices(neighborhood, Val(M - 1), "neighborhood")
+    neighborhood = adapt(backend, _to_CartesianIndices(neighborhood, Val(M - 1), "neighborhood"))
     if isnothing(selected_area)
         selected_area = CartesianIndices(ntuple(n -> axes(value, n + 1), M - 1))
     end
@@ -79,17 +79,17 @@ function _nonlocalmeans!(
     return output, output_precision
 end
 
-@kernel  function _nlmeans_kernel!(
+@kernel function _nlmeans_kernel!(
         output,
         @Const(value::AbstractArray{T, M}),
         @Const(precision::AbstractArray{T, M}),
         output_precision,
-        store_precision,
-        patch::PT,
-        kernel::K,
-        neighborhood::NT,
-        selected_area::ST,
-        h²,
+        @Const(store_precision),
+        @Const(patch::PT),
+        @Const(kernel::K),
+        @Const(neighborhood::NT),
+        @Const(selected_area::ST),
+        @Const(h²),
         ::Val{C}
     ) where {C, T, M, PT, NT, ST, K}
     index = @index(Global, Cartesian)
@@ -100,10 +100,11 @@ end
 
     patch_CartesianIndices = (PT <: CartesianIndices && ST <: CartesianIndices)
     search_CartesianIndices = (NT <: CartesianIndices && ST <: CartesianIndices)
-    search_ranges = search_CartesianIndices ? (neighborhood .+ index) ∩ selected_area : neighborhood .+ index
+    # offsets, not positions: `neighborhood .+ index` would allocate when `neighborhood` is a vector
+    search_offsets = search_CartesianIndices ? ((neighborhood .+ index) ∩ selected_area) .- index : neighborhood
 
-    @inbounds for candidate in search_ranges
-
+    @inbounds for search_offset in search_offsets
+        candidate = index + search_offset
         search_CartesianIndices || (candidate ∉ selected_area && continue)
         distance = zero(T)
         distance_weight = zero(T)

@@ -168,6 +168,7 @@ end
     @test nonlocalmeans!(similar(value), value; neighborhood = CartesianIndices((0:2, -1:1)), kw...) ≈ asym
     @test asym ≈ NonLocalMeans.NLmeans_legacy(value; neighborhood = CartesianIndices((0:2, -1:1)), kw...)
     @test nonlocalmeans(value; neighborhood = (2, 1), kw...) ≈ nonlocalmeans(value; neighborhood = CartesianIndex(2, 1), kw...)
+    @test nonlocalmeans(value; neighborhood = vec(collect(CartesianIndices((0:2, -1:1)))), kw...) ≈ asym
     @test_throws ArgumentError nonlocalmeans(value; neighborhood = CartesianIndices((-1:1,)))
 end
 
