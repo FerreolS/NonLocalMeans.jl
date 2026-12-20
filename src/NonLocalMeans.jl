@@ -108,15 +108,22 @@ function nonlocalmeans!(
         channel_dim::Union{Nothing, Integer} = nothing,
     ) where {T, N}
     selected_area = nothing
+    axes(value) == axes(precision) ||
+        throw(DimensionMismatch("value and precision must have the same axes"))
+    axes(output) == axes(value) ||
+        throw(DimensionMismatch("output and value must have the same axes"))
+    Base.require_one_based_indexing(output, value, precision)
+    if output_precision !== nothing
+        axes(output_precision) == axes(value) ||
+            throw(DimensionMismatch("output_precision and value must have the same axes"))
+        Base.require_one_based_indexing(output_precision)
+    end
     if channel_dim !== nothing
-        axes(output) == axes(value) ||
-            throw(DimensionMismatch("output and value must have the same axes"))
-        axes(precision) == axes(value) ||
-            throw(DimensionMismatch("value and precision must have the same axes"))
         perm = _channel_permutation(channel_dim, Val(N))
-        permuted_output = permutedims(output, perm)
+        permuted_size = map(d -> size(value, d), perm)
+        permuted_output = similar(output, permuted_size)
         permuted_precision = permutedims(precision, perm)
-        permuted_op = output_precision === nothing ? nothing : permutedims(output_precision, perm)
+        permuted_op = output_precision === nothing ? nothing : similar(output_precision, permuted_size)
         _nonlocalmeans!(
             permuted_output, permutedims(value, perm), permuted_precision, permuted_op;
             patch, kernel, neighborhood, h, selected_area,
@@ -128,16 +135,6 @@ function nonlocalmeans!(
         else
             return (output, output_precision)
         end
-    end
-    axes(value) == axes(precision) ||
-        throw(DimensionMismatch("value and precision must have the same axes"))
-    axes(output) == axes(value) ||
-        throw(DimensionMismatch("output and value must have the same axes"))
-    Base.require_one_based_indexing(output, value, precision)
-    if output_precision !== nothing
-        axes(output_precision) == axes(value) ||
-            throw(DimensionMismatch("output_precision and value must have the same axes"))
-        Base.require_one_based_indexing(output_precision)
     end
     # a single channel: add a leading dimension of size one
     lift(a) = reshape(a, 1, size(a)...)

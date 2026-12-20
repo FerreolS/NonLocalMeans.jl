@@ -39,13 +39,14 @@ function _nonlocalmeans!(
     backend = KernelAbstractions.get_backend(value)
 
     patch = _to_CartesianIndices(patch, Val(M - 1), "patch")
-    if kernel isa Function
-        kernel = adapt(backend, OffsetArray(T.(kernel.(Tuple.(patch))), patch))
-    elseif kernel isa OffsetArray
+    if kernel isa OffsetArray
         CartesianIndices(kernel) == patch || throw(DimensionMismatch("kernel must have the same size as patch"))
         kernel = adapt(backend, T.(kernel))
+    elseif kernel !== nothing && applicable(kernel, Tuple(first(patch)))
+        # any callable taking an offset tuple, not only `Function` subtypes
+        kernel = adapt(backend, OffsetArray(T.(kernel.(Tuple.(patch))), patch))
     elseif kernel !== nothing
-        throw(ArgumentError("kernel must be a function or an OffsetArray of matching size to patch"))
+        throw(ArgumentError("kernel must be a callable of an offset tuple or an OffsetArray of matching size to patch"))
     end
     neighborhood = _to_CartesianIndices(neighborhood, Val(M - 1), "neighborhood")
     if isnothing(selected_area)

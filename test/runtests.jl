@@ -178,12 +178,16 @@ end
 end
 
 
+struct BoxKernel end  # callable struct, not a `Function`
+(::BoxKernel)(_) = 1.0
+
 @testset "patch kernel" begin
     value = rand(Float32, 9, 8)
     @test nonlocalmeans(value; patch = (3, 2), kernel = (_ -> 1.0)) ≈ nonlocalmeans(value; patch = (3, 2))
     @test nonlocalmeans(value; patch = (3, 2), kernel = NonLocalMeans.skip_central_pixel_kernel) ≈ NonLocalMeans.NLmeans_legacy(value; patch = CartesianIndex(3, 2), skip_zero_offset = true)
     @test nonlocalmeans(value; patch = 0, kernel = NonLocalMeans.gaussian_kernel) ≈ NonLocalMeans.NLmeans_legacy(value; patch = 0)
     @test_throws ArgumentError nonlocalmeans(value; kernel = 1)
+    @test nonlocalmeans(value; kernel = BoxKernel()) ≈ nonlocalmeans(value)
 
     patch = NonLocalMeans._to_CartesianIndices(2, Val(2), "patch")
     kernel = OffsetArray(ones(size(patch)), patch)
