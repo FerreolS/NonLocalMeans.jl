@@ -23,6 +23,6 @@ ColorTypes = "0.11, 0.12"
 KernelAbstractions = "0.9, 0.10"
 OffsetArrays = "1"
 StructuredArrays = "0.2"
-WeightedData = "0.3.5"
+WeightedData = "0.3.5, 0.4"
 julia = "1.10"
 
